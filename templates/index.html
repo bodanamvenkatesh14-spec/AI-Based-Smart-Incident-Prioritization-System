@@ -1,0 +1,342 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header animate-in">
+    <h1><i class="fas fa-chart-pie"></i> Incident Dashboard</h1>
+    <p>AI-powered overview of all incidents with real-time priority analysis and smart recommendations.</p>
+    <div class="page-header-actions">
+        <a href="{{ url_for('submit_incident') }}" class="btn btn-primary btn-lg" id="btn-new-incident">
+            <i class="fas fa-plus"></i> Report New Incident
+        </a>
+        {% if stats.total == 0 %}
+        <form action="{{ url_for('seed_data') }}" method="POST" style="display:inline;">
+            <button type="submit" class="btn btn-secondary btn-lg" id="btn-load-sample">
+                <i class="fas fa-database"></i> Load Sample Data
+            </button>
+        </form>
+        {% else %}
+        <form action="{{ url_for('clear_data') }}" method="POST" style="display:inline;"
+            onsubmit="return confirm('Are you sure you want to clear all incidents?');">
+            <button type="submit" class="btn btn-danger btn-sm" id="btn-clear-data">
+                <i class="fas fa-trash"></i> Clear All
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Stats Overview -->
+<div class="stats-grid">
+    <div class="stat-card total animate-in animate-delay-1" id="stat-total">
+        <div class="stat-icon">
+            <i class="fas fa-layer-group"></i>
+        </div>
+        <div class="stat-value">{{ stats.total }}</div>
+        <div class="stat-label">Total Incidents</div>
+    </div>
+    <div class="stat-card critical animate-in animate-delay-2" id="stat-critical">
+        <div class="stat-icon">
+            <i class="fas fa-radiation"></i>
+        </div>
+        <div class="stat-value">{{ stats.critical }}</div>
+        <div class="stat-label">Critical</div>
+    </div>
+    <div class="stat-card high animate-in animate-delay-3" id="stat-high">
+        <div class="stat-icon">
+            <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div class="stat-value">{{ stats.high }}</div>
+        <div class="stat-label">High Priority</div>
+    </div>
+    <div class="stat-card medium animate-in animate-delay-4" id="stat-medium">
+        <div class="stat-icon">
+            <i class="fas fa-exclamation-circle"></i>
+        </div>
+        <div class="stat-value">{{ stats.medium }}</div>
+        <div class="stat-label">Medium</div>
+    </div>
+    <div class="stat-card low animate-in animate-delay-5" id="stat-low">
+        <div class="stat-icon">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <div class="stat-value">{{ stats.low }}</div>
+        <div class="stat-label">Low Priority</div>
+    </div>
+    <div class="stat-card info animate-in animate-delay-5" id="stat-duplicates">
+        <div class="stat-icon">
+            <i class="fas fa-clone"></i>
+        </div>
+        <div class="stat-value">{{ stats.duplicates }}</div>
+        <div class="stat-label">Duplicates Found</div>
+    </div>
+</div>
+
+{% if stats.total > 0 %}
+<!-- Main Content Grid -->
+<div class="content-grid">
+    <!-- Incidents Table -->
+    <div class="card animate-in animate-delay-2">
+        <div class="card-header">
+            <h2 class="card-title"><i class="fas fa-list-ol" style="color: var(--accent); margin-right: 8px;"></i>
+                Ranked Incidents</h2>
+            <a href="{{ url_for('all_incidents') }}" class="btn btn-secondary btn-sm">
+                View All <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="table-container">
+            <table id="incidents-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Source</th>
+                        <th>Priority</th>
+                        <th>Score</th>
+                        <th>Action</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for incident in incidents[:10] %}
+                    <tr onclick="window.location='{{ url_for('incident_detail', incident_id=incident.id) }}'">
+                        <td>
+                            <span style="color: var(--text-muted); font-weight: 600;">#{{ incident.id }}</span>
+                        </td>
+                        <td>
+                            <span class="table-title">{{ incident.title }}</span>
+                            {% if incident.is_duplicate %}
+                            <span class="badge badge-duplicate" style="margin-left: 6px; font-size: 0.65rem;">DUP</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="source-icon source-{{ incident.source }}">
+                                {% if incident.source == 'server' %}
+                                <i class="fas fa-server"></i>
+                                {% elif incident.source == 'security' %}
+                                <i class="fas fa-shield-alt"></i>
+                                {% elif incident.source == 'payment' %}
+                                <i class="fas fa-credit-card"></i>
+                                {% elif incident.source == 'support' %}
+                                <i class="fas fa-headset"></i>
+                                {% elif incident.source == 'network' %}
+                                <i class="fas fa-network-wired"></i>
+                                {% elif incident.source == 'database' %}
+                                <i class="fas fa-database"></i>
+                                {% else %}
+                                <i class="fas fa-cog"></i>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ incident.priority_level|lower }}">{{ incident.priority_level
+                                }}</span>
+                        </td>
+                        <td>
+                            <span class="table-score text-{{ incident.priority_level|lower }}">
+                                {{ "%.1f"|format(incident.priority_score * 100) }}%
+                            </span>
+                        </td>
+                        <td>
+                            {% if incident.action_recommendation == 'Immediate Action Required' %}
+                            <span class="action-indicator action-immediate">
+                                <i class="fas fa-bolt"></i> Immediate
+                            </span>
+                            {% elif incident.action_recommendation == 'Monitor Closely' %}
+                            <span class="action-indicator action-monitor">
+                                <i class="fas fa-eye"></i> Monitor
+                            </span>
+                            {% else %}
+                            <span class="action-indicator action-schedule">
+                                <i class="fas fa-clock"></i> Schedule
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if incident.status == 'Open' %}
+                            <span class="badge badge-open">Open</span>
+                            {% elif incident.status == 'In Progress' %}
+                            <span class="badge badge-in-progress">In Progress</span>
+                            {% else %}
+                            <span class="badge badge-resolved">Resolved</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div>
+        <!-- Priority Distribution -->
+        <div class="card animate-in animate-delay-3 mb-xl">
+            <h3 class="card-title" style="margin-bottom: var(--space-lg);">
+                <i class="fas fa-chart-pie" style="color: var(--accent); margin-right: 8px;"></i> Priority Distribution
+            </h3>
+
+            <div class="donut-chart" id="priority-donut">
+                <svg width="180" height="180" viewBox="0 0 180 180">
+                    {% set total = stats.total if stats.total > 0 else 1 %}
+                    {% set critical_pct = (stats.critical / total * 100) %}
+                    {% set high_pct = (stats.high / total * 100) %}
+                    {% set medium_pct = (stats.medium / total * 100) %}
+                    {% set low_pct = (stats.low / total * 100) %}
+
+                    {% set circumference = 2 * 3.14159 * 60 %}
+                    {% set offset = 0 %}
+
+                    <!-- Critical -->
+                    <circle cx="90" cy="90" r="60" fill="none" stroke="var(--critical)" stroke-width="25"
+                        stroke-dasharray="{{ circumference * critical_pct / 100 }} {{ circumference }}"
+                        stroke-dashoffset="{{ -offset }}" opacity="0.9" />
+                    {% set offset = offset + circumference * critical_pct / 100 %}
+
+                    <!-- High -->
+                    <circle cx="90" cy="90" r="60" fill="none" stroke="var(--high)" stroke-width="25"
+                        stroke-dasharray="{{ circumference * high_pct / 100 }} {{ circumference }}"
+                        stroke-dashoffset="{{ -offset }}" opacity="0.9" />
+                    {% set offset = offset + circumference * high_pct / 100 %}
+
+                    <!-- Medium -->
+                    <circle cx="90" cy="90" r="60" fill="none" stroke="var(--medium)" stroke-width="25"
+                        stroke-dasharray="{{ circumference * medium_pct / 100 }} {{ circumference }}"
+                        stroke-dashoffset="{{ -offset }}" opacity="0.9" />
+                    {% set offset = offset + circumference * medium_pct / 100 %}
+
+                    <!-- Low -->
+                    <circle cx="90" cy="90" r="60" fill="none" stroke="var(--low)" stroke-width="25"
+                        stroke-dasharray="{{ circumference * low_pct / 100 }} {{ circumference }}"
+                        stroke-dashoffset="{{ -offset }}" opacity="0.9" />
+                </svg>
+                <div class="donut-center">
+                    <div class="donut-value">{{ stats.total }}</div>
+                    <div class="donut-label">Total</div>
+                </div>
+            </div>
+
+            <div class="chart-legend">
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--critical);"></div>
+                    Critical ({{ stats.critical }})
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--high);"></div>
+                    High ({{ stats.high }})
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--medium);"></div>
+                    Medium ({{ stats.medium }})
+                </div>
+                <div class="legend-item">
+                    <div class="legend-dot" style="background: var(--low);"></div>
+                    Low ({{ stats.low }})
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card animate-in animate-delay-4">
+            <h3 class="card-title" style="margin-bottom: var(--space-lg);">
+                <i class="fas fa-tachometer-alt" style="color: var(--accent); margin-right: 8px;"></i> Quick Stats
+            </h3>
+
+            <div class="score-bar-container">
+                <div class="score-bar-header">
+                    <span class="score-bar-label">Open Incidents</span>
+                    <span class="score-bar-value">{{ stats.open }}</span>
+                </div>
+                <div class="score-bar">
+                    <div class="score-bar-fill accent"
+                        style="width: {{ (stats.open / (stats.total if stats.total > 0 else 1)) * 100 }}%;"></div>
+                </div>
+            </div>
+
+            <div class="score-bar-container">
+                <div class="score-bar-header">
+                    <span class="score-bar-label">Resolved</span>
+                    <span class="score-bar-value">{{ stats.resolved }}</span>
+                </div>
+                <div class="score-bar">
+                    <div class="score-bar-fill low"
+                        style="width: {{ (stats.resolved / (stats.total if stats.total > 0 else 1)) * 100 }}%;"></div>
+                </div>
+            </div>
+
+            <div class="score-bar-container">
+                <div class="score-bar-header">
+                    <span class="score-bar-label">Avg Priority Score</span>
+                    <span class="score-bar-value">{{ "%.1f"|format(stats.avg_priority * 100) }}%</span>
+                </div>
+                <div class="score-bar">
+                    {% if stats.avg_priority >= 0.75 %}
+                    <div class="score-bar-fill critical" style="width: {{ stats.avg_priority * 100 }}%;"></div>
+                    {% elif stats.avg_priority >= 0.55 %}
+                    <div class="score-bar-fill high" style="width: {{ stats.avg_priority * 100 }}%;"></div>
+                    {% elif stats.avg_priority >= 0.35 %}
+                    <div class="score-bar-fill medium" style="width: {{ stats.avg_priority * 100 }}%;"></div>
+                    {% else %}
+                    <div class="score-bar-fill low" style="width: {{ stats.avg_priority * 100 }}%;"></div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div
+                style="margin-top: var(--space-xl); padding-top: var(--space-lg); border-top: 1px solid var(--border-color);">
+                <h4
+                    style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: var(--space-md); text-transform: uppercase; letter-spacing: 0.5px;">
+                    Source Breakdown
+                </h4>
+                {% for source, count in stats.source_distribution.items() %}
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 0;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div class="source-icon source-{{ source }}"
+                            style="width: 26px; height: 26px; font-size: 0.7rem;">
+                            {% if source == 'server' %}
+                            <i class="fas fa-server"></i>
+                            {% elif source == 'security' %}
+                            <i class="fas fa-shield-alt"></i>
+                            {% elif source == 'payment' %}
+                            <i class="fas fa-credit-card"></i>
+                            {% elif source == 'support' %}
+                            <i class="fas fa-headset"></i>
+                            {% elif source == 'network' %}
+                            <i class="fas fa-network-wired"></i>
+                            {% else %}
+                            <i class="fas fa-cog"></i>
+                            {% endif %}
+                        </div>
+                        <span style="font-size: 0.85rem; color: var(--text-secondary); text-transform: capitalize;">{{
+                            source }}</span>
+                    </div>
+                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-primary);">{{ count }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Empty State -->
+<div class="card animate-in animate-delay-2">
+    <div class="empty-state">
+        <i class="fas fa-inbox"></i>
+        <h3>No Incidents Yet</h3>
+        <p>Start by submitting a new incident report or load sample data to explore the AI prioritization system.</p>
+        <div style="display: flex; gap: var(--space-md); justify-content: center; flex-wrap: wrap;">
+            <a href="{{ url_for('submit_incident') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Submit Incident
+            </a>
+            <form action="{{ url_for('seed_data') }}" method="POST" style="display:inline;">
+                <button type="submit" class="btn btn-secondary">
+                    <i class="fas fa-database"></i> Load Sample Data
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

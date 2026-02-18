@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}All Incidents{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+    <h1><i class="fas fa-list-alt"></i> All Incidents</h1>
+    <p>Ranked incident queue with AI-powered priority scores. Engineers get a sorted list instead of random queue.</p>
+</div>
+
+<div class="filters-bar animate-in animate-delay-1">
+    <i class="fas fa-filter" style="color:var(--accent);"></i>
+    <label>Priority:</label>
+    <select onchange="applyFilters()" id="filter-priority">
+        <option value="all" {% if current_priority=='all' %}selected{% endif %}>All Priorities</option>
+        <option value="Critical" {% if current_priority=='Critical' %}selected{% endif %}>Critical</option>
+        <option value="High" {% if current_priority=='High' %}selected{% endif %}>High</option>
+        <option value="Medium" {% if current_priority=='Medium' %}selected{% endif %}>Medium</option>
+        <option value="Low" {% if current_priority=='Low' %}selected{% endif %}>Low</option>
+    </select>
+    <label>Source:</label>
+    <select onchange="applyFilters()" id="filter-source">
+        <option value="all" {% if current_source=='all' %}selected{% endif %}>All Sources</option>
+        <option value="server" {% if current_source=='server' %}selected{% endif %}>Server</option>
+        <option value="security" {% if current_source=='security' %}selected{% endif %}>Security</option>
+        <option value="payment" {% if current_source=='payment' %}selected{% endif %}>Payment</option>
+        <option value="support" {% if current_source=='support' %}selected{% endif %}>Support</option>
+        <option value="network" {% if current_source=='network' %}selected{% endif %}>Network</option>
+    </select>
+    <label>Status:</label>
+    <select onchange="applyFilters()" id="filter-status">
+        <option value="all" {% if current_status=='all' %}selected{% endif %}>All Status</option>
+        <option value="Open" {% if current_status=='Open' %}selected{% endif %}>Open</option>
+        <option value="In Progress" {% if current_status=='In Progress' %}selected{% endif %}>In Progress</option>
+        <option value="Resolved" {% if current_status=='Resolved' %}selected{% endif %}>Resolved</option>
+    </select>
+    <div style="margin-left:auto;font-size:0.85rem;color:var(--text-muted);">
+        <span style="font-weight:700;color:var(--accent);">{{ incidents|length }}</span> incidents
+    </div>
+</div>
+
+{% if incidents %}
+<div class="table-container animate-in animate-delay-2">
+    <table>
+        <thead>
+            <tr>
+                <th>Rank</th>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Source</th>
+                <th>System</th>
+                <th>Priority</th>
+                <th>Score</th>
+                <th>Action</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for incident in incidents %}
+            <tr onclick="window.location='{{ url_for('incident_detail', incident_id=incident.id) }}'">
+                <td><span style="color:var(--accent);font-weight:800;">#{{ loop.index }}</span></td>
+                <td><span style="color:var(--text-muted);font-weight:600;">{{ incident.id }}</span></td>
+                <td>
+                    <span class="table-title">{{ incident.title }}</span>
+                    {% if incident.is_duplicate %}<span class="badge badge-duplicate"
+                        style="margin-left:6px;font-size:0.6rem;">DUP</span>{% endif %}
+                </td>
+                <td>
+                    <div class="source-icon source-{{ incident.source }}"
+                        style="width:28px;height:28px;font-size:0.7rem;">
+                        {% if incident.source == 'server' %}<i class="fas fa-server"></i>
+                        {% elif incident.source == 'security' %}<i class="fas fa-shield-alt"></i>
+                        {% elif incident.source == 'payment' %}<i class="fas fa-credit-card"></i>
+                        {% elif incident.source == 'support' %}<i class="fas fa-headset"></i>
+                        {% elif incident.source == 'network' %}<i class="fas fa-network-wired"></i>
+                        {% else %}<i class="fas fa-cog"></i>{% endif %}
+                    </div>
+                </td>
+                <td style="text-transform:capitalize;font-size:0.85rem;">{{ incident.system_affected }}</td>
+                <td><span class="badge badge-{{ incident.priority_level|lower }}">{{ incident.priority_level }}</span>
+                </td>
+                <td><span class="table-score text-{{ incident.priority_level|lower }}">{{
+                        "%.1f"|format(incident.priority_score * 100) }}%</span></td>
+                <td>
+                    {% if incident.action_recommendation == 'Immediate Action Required' %}
+                    <span class="action-indicator action-immediate"><i class="fas fa-bolt"></i> Immediate</span>
+                    {% elif incident.action_recommendation == 'Monitor Closely' %}
+                    <span class="action-indicator action-monitor"><i class="fas fa-eye"></i> Monitor</span>
+                    {% else %}
+                    <span class="action-indicator action-schedule"><i class="fas fa-clock"></i> Schedule</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if incident.status == 'Open' %}<span class="badge badge-open">Open</span>
+                    {% elif incident.status == 'In Progress' %}<span class="badge badge-in-progress">In Progress</span>
+                    {% else %}<span class="badge badge-resolved">Resolved</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card animate-in animate-delay-2">
+    <div class="empty-state">
+        <i class="fas fa-filter"></i>
+        <h3>No Matching Incidents</h3>
+        <p>No incidents match the current filters. Try adjusting your filter criteria.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function applyFilters() {
+        const priority = document.getElementById('filter-priority').value;
+        const source = document.getElementById('filter-source').value;
+        const status = document.getElementById('filter-status').value;
+        const params = new URLSearchParams();
+        if (priority !== 'all') params.set('priority', priority);
+        if (source !== 'all') params.set('source', source);
+        if (status !== 'all') params.set('status', status);
+        window.location.href = '/incidents?' + params.toString();
+    }
+</script>
+{% endblock %}

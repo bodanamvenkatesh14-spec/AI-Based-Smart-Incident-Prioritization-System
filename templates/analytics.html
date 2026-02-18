@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="page-header animate-in">
+    <h1><i class="fas fa-chart-bar"></i> Analytics &amp; Insights</h1>
+    <p>AI-powered analytics showing incident patterns, priority distribution, and source analysis.</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card total animate-in animate-delay-1">
+        <div class="stat-icon"><i class="fas fa-layer-group"></i></div>
+        <div class="stat-value">{{ stats.total }}</div>
+        <div class="stat-label">Total Incidents</div>
+    </div>
+    <div class="stat-card critical animate-in animate-delay-2">
+        <div class="stat-icon"><i class="fas fa-radiation"></i></div>
+        <div class="stat-value">{{ stats.critical }}</div>
+        <div class="stat-label">Critical</div>
+    </div>
+    <div class="stat-card info animate-in animate-delay-3">
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-value">{{ stats.resolved }}</div>
+        <div class="stat-label">Resolved</div>
+    </div>
+    <div class="stat-card info animate-in animate-delay-4">
+        <div class="stat-icon"><i class="fas fa-tachometer-alt"></i></div>
+        <div class="stat-value">{{ "%.0f"|format(stats.avg_priority * 100) }}%</div>
+        <div class="stat-label">Avg Priority</div>
+    </div>
+</div>
+
+{% if stats.total > 0 %}
+<div class="grid-2">
+    <!-- Priority Distribution Chart -->
+    <div class="card animate-in animate-delay-2">
+        <h3 class="card-title" style="margin-bottom:var(--space-lg);">
+            <i class="fas fa-chart-pie" style="color:var(--accent);margin-right:8px;"></i> Priority Distribution
+        </h3>
+        <div class="bar-chart">
+            {% set max_count = [stats.critical, stats.high, stats.medium, stats.low]|max %}
+            {% set max_val = max_count if max_count > 0 else 1 %}
+            <div class="bar-item">
+                <div class="bar-count">{{ stats.critical }}</div>
+                <div class="bar"
+                    style="height:{{ (stats.critical / max_val) * 160 }}px;background:linear-gradient(180deg,var(--critical),#991b1b);width:50px;">
+                </div>
+                <div class="bar-label">Critical</div>
+            </div>
+            <div class="bar-item">
+                <div class="bar-count">{{ stats.high }}</div>
+                <div class="bar"
+                    style="height:{{ (stats.high / max_val) * 160 }}px;background:linear-gradient(180deg,var(--high),#c2410c);width:50px;">
+                </div>
+                <div class="bar-label">High</div>
+            </div>
+            <div class="bar-item">
+                <div class="bar-count">{{ stats.medium }}</div>
+                <div class="bar"
+                    style="height:{{ (stats.medium / max_val) * 160 }}px;background:linear-gradient(180deg,var(--medium),#a16207);width:50px;">
+                </div>
+                <div class="bar-label">Medium</div>
+            </div>
+            <div class="bar-item">
+                <div class="bar-count">{{ stats.low }}</div>
+                <div class="bar"
+                    style="height:{{ (stats.low / max_val) * 160 }}px;background:linear-gradient(180deg,var(--low),#15803d);width:50px;">
+                </div>
+                <div class="bar-label">Low</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Source Distribution -->
+    <div class="card animate-in animate-delay-3">
+        <h3 class="card-title" style="margin-bottom:var(--space-lg);">
+            <i class="fas fa-broadcast-tower" style="color:var(--accent);margin-right:8px;"></i> Source Distribution
+        </h3>
+        {% set src_max = stats.source_distribution.values()|list|max if stats.source_distribution else 1 %}
+        {% for source, count in stats.source_distribution.items() %}
+        <div class="score-bar-container">
+            <div class="score-bar-header">
+                <span class="score-bar-label" style="text-transform:capitalize;">
+                    {% if source == 'server' %}<i class="fas fa-server" style="color:var(--info);margin-right:6px;"></i>
+                    {% elif source == 'security' %}<i class="fas fa-shield-alt"
+                        style="color:var(--critical);margin-right:6px;"></i>
+                    {% elif source == 'payment' %}<i class="fas fa-credit-card"
+                        style="color:var(--warning);margin-right:6px;"></i>
+                    {% elif source == 'support' %}<i class="fas fa-headset"
+                        style="color:var(--success);margin-right:6px;"></i>
+                    {% elif source == 'network' %}<i class="fas fa-network-wired"
+                        style="color:#a855f7;margin-right:6px;"></i>
+                    {% else %}<i class="fas fa-cog" style="color:var(--text-muted);margin-right:6px;"></i>{% endif %}
+                    {{ source }}
+                </span>
+                <span class="score-bar-value">{{ count }}</span>
+            </div>
+            <div class="score-bar">
+                <div class="score-bar-fill accent" style="width:{{ (count / src_max) * 100 }}%;"></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Status Overview -->
+<div class="grid-3 mt-xl">
+    <div class="card animate-in animate-delay-3">
+        <div style="text-align:center;">
+            <div style="font-size:2.5rem;font-weight:800;color:var(--info);">{{ stats.open }}</div>
+            <div
+                style="font-size:0.82rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">
+                Open</div>
+            <div class="score-bar" style="margin-top:var(--space-md);">
+                <div class="score-bar-fill accent"
+                    style="width:{{ (stats.open / (stats.total if stats.total > 0 else 1)) * 100 }}%;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="card animate-in animate-delay-4">
+        <div style="text-align:center;">
+            <div style="font-size:2.5rem;font-weight:800;color:var(--success);">{{ stats.resolved }}</div>
+            <div
+                style="font-size:0.82rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">
+                Resolved</div>
+            <div class="score-bar" style="margin-top:var(--space-md);">
+                <div class="score-bar-fill low"
+                    style="width:{{ (stats.resolved / (stats.total if stats.total > 0 else 1)) * 100 }}%;"></div>
+            </div>
+        </div>
+    </div>
+    <div class="card animate-in animate-delay-5">
+        <div style="text-align:center;">
+            <div style="font-size:2.5rem;font-weight:800;color:#a855f7;">{{ stats.duplicates }}</div>
+            <div
+                style="font-size:0.82rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;">
+                Duplicates</div>
+            <div class="score-bar" style="margin-top:var(--space-md);">
+                <div class="score-bar-fill"
+                    style="width:{{ (stats.duplicates / (stats.total if stats.total > 0 else 1)) * 100 }}%;background:linear-gradient(90deg,#a855f7,#c084fc);">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Incidents Table -->
+<div class="card mt-xl animate-in animate-delay-3">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-trophy" style="color:var(--warning);margin-right:8px;"></i> Top Priority
+            Incidents</h3>
+    </div>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Title</th>
+                    <th>Priority</th>
+                    <th>Score</th>
+                    <th>Source</th>
+                    <th>Recommendation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inc in incidents[:8] %}
+                <tr onclick="window.location='{{ url_for('incident_detail', incident_id=inc.id) }}'">
+                    <td><span
+                            style="color:{% if loop.index <= 3 %}var(--warning){% else %}var(--text-muted){% endif %};font-weight:800;">{{
+                            loop.index }}</span></td>
+                    <td><span class="table-title">{{ inc.title }}</span></td>
+                    <td><span class="badge badge-{{ inc.priority_level|lower }}">{{ inc.priority_level }}</span></td>
+                    <td><span class="table-score text-{{ inc.priority_level|lower }}">{{
+                            "%.1f"|format(inc.priority_score * 100) }}%</span></td>
+                    <td style="text-transform:capitalize;">{{ inc.source }}</td>
+                    <td>
+                        {% if inc.action_recommendation == 'Immediate Action Required' %}
+                        <span class="action-indicator action-immediate"><i class="fas fa-bolt"></i> Immediate</span>
+                        {% elif inc.action_recommendation == 'Monitor Closely' %}
+                        <span class="action-indicator action-monitor"><i class="fas fa-eye"></i> Monitor</span>
+                        {% else %}
+                        <span class="action-indicator action-schedule"><i class="fas fa-clock"></i> Schedule</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card animate-in animate-delay-2">
+    <div class="empty-state">
+        <i class="fas fa-chart-bar"></i>
+        <h3>No Data Available</h3>
+        <p>Submit some incidents or load sample data to see analytics.</p>
+        <form action="{{ url_for('seed_data') }}" method="POST" style="display:inline;">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-database"></i> Load Sample Data</button>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

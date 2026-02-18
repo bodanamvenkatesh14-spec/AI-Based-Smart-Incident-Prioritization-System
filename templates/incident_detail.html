@@ -1,0 +1,241 @@
+{% extends 'base.html' %}
+{% block title %}Incident #{{ incident.id }}{% endblock %}
+{% block content %}
+<div class="detail-header animate-in">
+    <div class="detail-title-section">
+        <div style="display:flex;align-items:center;gap:var(--space-md);margin-bottom:var(--space-sm);flex-wrap:wrap;">
+            <span class="badge badge-{{ incident.priority_level|lower }}"
+                style="font-size:0.85rem;padding:0.35rem 1rem;">{{ incident.priority_level }}</span>
+            {% if incident.is_duplicate %}<span class="badge badge-duplicate"><i class="fas fa-clone"></i>
+                Duplicate</span>{% endif %}
+            {% if incident.status == 'Open' %}<span class="badge badge-open">{{ incident.status }}</span>
+            {% elif incident.status == 'In Progress' %}<span class="badge badge-in-progress">{{ incident.status
+                }}</span>
+            {% else %}<span class="badge badge-resolved">{{ incident.status }}</span>{% endif %}
+        </div>
+        <h1 class="detail-title">{{ incident.title }}</h1>
+        <div class="detail-meta">
+            <div class="detail-meta-item"><i class="fas fa-hashtag"></i><span>ID: {{ incident.id }}</span></div>
+            <div class="detail-meta-item"><i class="fas fa-clock"></i><span>{{ incident.created_at[:16] }}</span></div>
+            <div class="detail-meta-item"><i class="fas fa-server"></i><span style="text-transform:capitalize;">{{
+                    incident.source }}</span></div>
+            <div class="detail-meta-item"><i class="fas fa-cog"></i><span style="text-transform:capitalize;">{{
+                    incident.system_affected }}</span></div>
+        </div>
+    </div>
+    <div class="detail-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i>
+            Dashboard</a>
+        <form action="{{ url_for('delete', incident_id=incident.id) }}" method="POST" style="display:inline;"
+            onsubmit="return confirm('Delete?');">
+            <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Delete</button>
+        </form>
+    </div>
+</div>
+
+{% if incident.is_duplicate and duplicate_incident %}
+<div class="duplicate-alert animate-in animate-delay-1">
+    <i class="fas fa-exclamation-circle"></i>
+    <div class="alert-content">
+        <div class="alert-title">Duplicate Detected ({{ "%.0f"|format(incident.similarity_score * 100) }}% similar)
+        </div>
+        <div class="alert-text">Similar to <a href="{{ url_for('incident_detail', incident_id=duplicate_incident.id) }}"
+                style="color:#c084fc;font-weight:600;">#{{ duplicate_incident.id }} - {{ duplicate_incident.title }}</a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div
+    class="recommendation-card animate-in animate-delay-1 {% if recommendation.action_recommendation == 'Immediate Action Required' %}immediate{% elif recommendation.action_recommendation == 'Monitor Closely' %}monitor{% else %}schedule{% endif %}">
+    <div class="recommendation-header">
+        <div class="recommendation-icon"
+            style="background:{{ recommendation.action_color }}22;color:{{ recommendation.action_color }};"><i
+                class="fas {{ recommendation.action_icon }}"></i></div>
+        <div>
+            <div class="recommendation-title" style="color:{{ recommendation.action_color }};">{{
+                recommendation.action_recommendation }}</div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);margin-top:2px;">{{ recommendation.details.summary
+                }}</div>
+        </div>
+    </div>
+    <div
+        style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-lg);margin-top:var(--space-lg);">
+        <div>
+            <div
+                style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">
+                Suggested Team</div>
+            <div style="font-weight:600;">{{ recommendation.details.suggested_team }}</div>
+        </div>
+        <div>
+            <div
+                style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">
+                Response Time</div>
+            <div style="font-weight:600;">{{ recommendation.details.estimated_response_time }}</div>
+        </div>
+        <div>
+            <div
+                style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">
+                Escalation</div>
+            <div style="font-weight:600;">{% if recommendation.details.escalation_needed %}<span
+                    style="color:var(--critical);">⬆️ Required</span>{% else %}<span style="color:var(--success);">Not
+                    needed</span>{% endif %}</div>
+        </div>
+    </div>
+    {% if recommendation.details.additional_notes %}
+    <div style="margin-top:var(--space-lg);padding-top:var(--space-md);border-top:1px solid rgba(255,255,255,0.08);">
+        <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:var(--space-sm);">
+            Action Items</div>
+        <ul class="recommendation-details">{% for note in recommendation.details.additional_notes %}<li>{{ note }}</li>
+            {% endfor %}</ul>
+    </div>
+    {% endif %}
+</div>
+
+<div class="content-grid animate-in animate-delay-2">
+    <div>
+        <div class="card mb-xl">
+            <h3 class="card-title" style="margin-bottom:var(--space-lg);"><i class="fas fa-file-alt"
+                    style="color:var(--accent);margin-right:8px;"></i> Description</h3>
+            <p style="font-size:0.95rem;line-height:1.8;color:var(--text-secondary);">{{ incident.description }}</p>
+            {% if incident.keywords %}
+            <div
+                style="margin-top:var(--space-lg);padding-top:var(--space-lg);border-top:1px solid var(--border-color);">
+                <div
+                    style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:var(--space-sm);">
+                    <i class="fas fa-tags" style="margin-right:4px;"></i> Keywords</div>
+                <div class="tags">{% for kw in incident.keywords.split(', ') %}{% if kw %}<span class="tag">{{ kw
+                        }}</span>{% endif %}{% endfor %}</div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card mb-xl">
+            <h3 class="card-title" style="margin-bottom:var(--space-lg);"><i class="fas fa-brain"
+                    style="color:var(--accent);margin-right:8px;"></i> AI Score Breakdown</h3>
+            <div style="text-align:center;margin-bottom:var(--space-xl);">
+                <div
+                    style="font-size:3.5rem;font-weight:800;color:{% if incident.priority_level == 'Critical' %}var(--critical){% elif incident.priority_level == 'High' %}var(--high){% elif incident.priority_level == 'Medium' %}var(--medium){% else %}var(--low){% endif %};">
+                    {{ "%.1f"|format(incident.priority_score * 100) }}%</div>
+                <div style="font-size:0.85rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">
+                    Overall Priority Score</div>
+            </div>
+            <div
+                style="font-size:0.78rem;color:var(--text-muted);text-align:center;margin-bottom:var(--space-xl);padding:var(--space-sm) var(--space-md);background:var(--accent-bg);border-radius:var(--radius-md);">
+                <i class="fas fa-calculator" style="margin-right:4px;"></i> Score = (Urgency×0.4) + (Impact×0.3) +
+                (Reliability×0.2) + (Source×0.1)
+            </div>
+            <div class="score-bar-container">
+                <div class="score-bar-header"><span class="score-bar-label"><i class="fas fa-bolt"
+                            style="color:var(--critical);margin-right:6px;"></i>Urgency (×0.4)</span><span
+                        class="score-bar-value text-critical">{{ "%.1f"|format(incident.urgency_score * 100) }}%</span>
+                </div>
+                <div class="score-bar">
+                    <div class="score-bar-fill critical" style="width:{{ incident.urgency_score * 100 }}%;"></div>
+                </div>
+            </div>
+            <div class="score-bar-container">
+                <div class="score-bar-header"><span class="score-bar-label"><i class="fas fa-building"
+                            style="color:var(--high);margin-right:6px;"></i>Impact (×0.3)</span><span
+                        class="score-bar-value text-high">{{ "%.1f"|format(incident.business_impact * 100) }}%</span>
+                </div>
+                <div class="score-bar">
+                    <div class="score-bar-fill high" style="width:{{ incident.business_impact * 100 }}%;"></div>
+                </div>
+            </div>
+            <div class="score-bar-container">
+                <div class="score-bar-header"><span class="score-bar-label"><i class="fas fa-check-double"
+                            style="color:var(--accent);margin-right:6px;"></i>Reliability (×0.2)</span><span
+                        class="score-bar-value text-accent">{{ "%.1f"|format(incident.reliability_score * 100)
+                        }}%</span></div>
+                <div class="score-bar">
+                    <div class="score-bar-fill accent" style="width:{{ incident.reliability_score * 100 }}%;"></div>
+                </div>
+            </div>
+            <div class="score-bar-container">
+                <div class="score-bar-header"><span class="score-bar-label"><i class="fas fa-broadcast-tower"
+                            style="color:var(--medium);margin-right:6px;"></i>Source (×0.1)</span><span
+                        class="score-bar-value text-medium">{{ "%.1f"|format(incident.source_criticality * 100)
+                        }}%</span></div>
+                <div class="score-bar">
+                    <div class="score-bar-fill medium" style="width:{{ incident.source_criticality * 100 }}%;"></div>
+                </div>
+            </div>
+            <div
+                style="margin-top:var(--space-lg);padding-top:var(--space-lg);border-top:1px solid var(--border-color);">
+                <div class="score-bar-header"><span class="score-bar-label"><i class="fas fa-heart"
+                            style="color:#ec4899;margin-right:6px;"></i>Sentiment</span><span class="score-bar-value"
+                        style="color:{% if incident.sentiment_score < 0 %}var(--critical){% elif incident.sentiment_score > 0 %}var(--success){% else %}var(--text-muted){% endif %}">{{
+                        incident.sentiment_score }} {% if incident.sentiment_score < 0 %}(Negative){% elif
+                            incident.sentiment_score> 0 %}(Positive){% else %}(Neutral){% endif %}</span></div>
+            </div>
+        </div>
+    </div>
+    <div>
+        <div class="card mb-xl">
+            <h3 class="card-title" style="margin-bottom:var(--space-lg);"><i class="fas fa-edit"
+                    style="color:var(--accent);margin-right:8px;"></i> Update Status</h3>
+            <form method="POST" action="{{ url_for('update_status', incident_id=incident.id) }}">
+                <div class="form-group"><label class="form-label" for="status">Status</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="Open" {% if incident.status=='Open' %}selected{% endif %}>🔵 Open</option>
+                        <option value="In Progress" {% if incident.status=='In Progress' %}selected{% endif %}>🟡 In
+                            Progress</option>
+                        <option value="Resolved" {% if incident.status=='Resolved' %}selected{% endif %}>🟢 Resolved
+                        </option>
+                    </select>
+                </div>
+                <div class="form-group"><label class="form-label" for="assigned_to">Assign To</label>
+                    <input type="text" class="form-input" id="assigned_to" name="assigned_to"
+                        value="{{ incident.assigned_to }}" placeholder="Engineer name...">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%;"><i class="fas fa-save"></i>
+                    Update</button>
+            </form>
+        </div>
+        <div class="card mb-xl">
+            <h3 class="card-title" style="margin-bottom:var(--space-lg);"><i class="fas fa-info-circle"
+                    style="color:var(--accent);margin-right:8px;"></i> Details</h3>
+            <div style="display:flex;flex-direction:column;gap:var(--space-md);">
+                <div
+                    style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:1px solid var(--border-color);">
+                    <span style="font-size:0.82rem;color:var(--text-muted);">Source</span><span
+                        style="font-size:0.9rem;font-weight:600;text-transform:capitalize;">{{ incident.source }}</span>
+                </div>
+                <div
+                    style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:1px solid var(--border-color);">
+                    <span style="font-size:0.82rem;color:var(--text-muted);">System</span><span
+                        style="font-size:0.9rem;font-weight:600;text-transform:capitalize;">{{ incident.system_affected
+                        }}</span></div>
+                <div
+                    style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;border-bottom:1px solid var(--border-color);">
+                    <span style="font-size:0.82rem;color:var(--text-muted);">Severity</span><span
+                        style="font-size:0.9rem;font-weight:600;text-transform:capitalize;">{{ incident.severity_input
+                        }}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:var(--space-sm) 0;"><span
+                        style="font-size:0.82rem;color:var(--text-muted);">Duplicate</span><span
+                        style="font-size:0.9rem;font-weight:600;">{% if incident.is_duplicate %}<span
+                            style="color:#a855f7;">Yes ({{ "%.0f"|format(incident.similarity_score * 100) }}%)</span>{%
+                        else %}<span style="color:var(--success);">Unique</span>{% endif %}</span></div>
+            </div>
+        </div>
+        <div class="card">
+            <h3 class="card-title" style="margin-bottom:var(--space-lg);"><i class="fas fa-calculator"
+                    style="color:var(--accent);margin-right:8px;"></i> Formula</h3>
+            <div
+                style="background:var(--bg-input);border-radius:var(--radius-md);padding:var(--space-lg);font-family:monospace;font-size:0.82rem;color:var(--accent-light);line-height:1.8;">
+                <div style="color:var(--text-muted);">// AI Priority Score</div>
+                <div>Score = <span style="color:var(--critical);">{{ "%.3f"|format(incident.urgency_score) }}</span>×0.4
+                    + <span style="color:var(--high);">{{ "%.3f"|format(incident.business_impact) }}</span>×0.3 + <span
+                        style="color:var(--accent);">{{ "%.3f"|format(incident.reliability_score) }}</span>×0.2 + <span
+                        style="color:var(--medium);">{{ "%.3f"|format(incident.source_criticality) }}</span>×0.1</div>
+                <div
+                    style="margin-top:var(--space-sm);border-top:1px solid var(--border-color);padding-top:var(--space-sm);">
+                    = <span style="color:var(--accent);font-weight:700;font-size:1rem;">{{
+                        "%.3f"|format(incident.priority_score) }}</span> → <span
+                        class="badge badge-{{ incident.priority_level|lower }}">{{ incident.priority_level }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

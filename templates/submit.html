@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+
+{% block title %}Submit Incident{% endblock %}
+
+{% block content %}
+<div class="page-header animate-in">
+    <h1><i class="fas fa-plus-circle"></i> Report New Incident</h1>
+    <p>Submit an incident report for AI-powered analysis, prioritization, and duplicate detection.</p>
+</div>
+
+<div class="content-grid">
+    <!-- Submission Form -->
+    <div class="card animate-in animate-delay-1">
+        <form method="POST" action="{{ url_for('submit_incident') }}" id="incident-form">
+            <div class="form-group">
+                <label class="form-label" for="title">
+                    Incident Title <span class="required">*</span>
+                </label>
+                <input type="text" class="form-input" id="title" name="title"
+                    placeholder="e.g., Production Database Server Crash" required maxlength="200">
+                <p class="form-hint">Provide a concise summary of the incident</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="description">
+                    Description <span class="required">*</span>
+                </label>
+                <textarea class="form-textarea" id="description" name="description"
+                    placeholder="Describe the incident in detail. Include error messages, affected systems, timeline, and impact..."
+                    required rows="6" style="min-height: 160px;"></textarea>
+                <p class="form-hint">The AI system analyzes this text for urgency keywords, sentiment, and severity
+                    classification</p>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="source">
+                        Source <span class="required">*</span>
+                    </label>
+                    <select class="form-select" id="source" name="source" required>
+                        <option value="" disabled selected>Select incident source...</option>
+                        <option value="server">🖥️ Server</option>
+                        <option value="security">🔒 Security</option>
+                        <option value="payment">💳 Payment System</option>
+                        <option value="support">🎧 Customer Support</option>
+                        <option value="network">🌐 Network</option>
+                        <option value="database">🗄️ Database</option>
+                        <option value="application">📱 Application</option>
+                        <option value="other">⚙️ Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="system_affected">
+                        System Affected <span class="required">*</span>
+                    </label>
+                    <select class="form-select" id="system_affected" name="system_affected" required>
+                        <option value="" disabled selected>Select affected system...</option>
+                        <option value="production">🔴 Production</option>
+                        <option value="staging">🟡 Staging</option>
+                        <option value="development">🟢 Development</option>
+                        <option value="authentication">🔑 Authentication</option>
+                        <option value="payment gateway">💰 Payment Gateway</option>
+                        <option value="database">🗄️ Database</option>
+                        <option value="api">🔌 API</option>
+                        <option value="web server">🌍 Web Server</option>
+                        <option value="email">📧 Email</option>
+                        <option value="monitoring">📊 Monitoring</option>
+                        <option value="backup">💾 Backup</option>
+                        <option value="cdn">🌐 CDN</option>
+                        <option value="load balancer">⚖️ Load Balancer</option>
+                        <option value="dns">🏷️ DNS</option>
+                        <option value="firewall">🛡️ Firewall</option>
+                        <option value="other">⚙️ Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="severity_input">
+                        Severity (if known)
+                    </label>
+                    <select class="form-select" id="severity_input" name="severity_input">
+                        <option value="unknown">🔍 Unknown / Auto-detect</option>
+                        <option value="critical">🔴 Critical</option>
+                        <option value="high">🟠 High</option>
+                        <option value="medium">🟡 Medium</option>
+                        <option value="low">🟢 Low</option>
+                    </select>
+                    <p class="form-hint">The AI will also analyze severity from the description text</p>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="timestamp">
+                        Incident Timestamp
+                    </label>
+                    <input type="datetime-local" class="form-input" id="timestamp" name="timestamp">
+                    <p class="form-hint">When the incident occurred (defaults to now)</p>
+                </div>
+            </div>
+
+            <div
+                style="display: flex; gap: var(--space-md); margin-top: var(--space-xl); padding-top: var(--space-lg); border-top: 1px solid var(--border-color);">
+                <button type="submit" class="btn btn-primary btn-lg" id="btn-submit">
+                    <i class="fas fa-brain"></i> Analyze &amp; Submit
+                </button>
+                <button type="reset" class="btn btn-secondary" id="btn-reset">
+                    <i class="fas fa-undo"></i> Reset
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Help Sidebar -->
+    <div>
+        <div class="card animate-in animate-delay-2 mb-xl">
+            <h3 class="card-title" style="margin-bottom: var(--space-lg);">
+                <i class="fas fa-robot" style="color: var(--accent); margin-right: 8px;"></i> AI Analysis Pipeline
+            </h3>
+            <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: var(--space-lg);">
+                When you submit an incident, the system automatically:
+            </p>
+
+            <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+                <div style="display: flex; gap: var(--space-md); align-items: flex-start;">
+                    <div
+                        style="min-width: 32px; height: 32px; background: var(--accent-bg); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: var(--accent);">
+                        1</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 2px;">NLP Text Analysis</div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">Extracts keywords, analyzes sentiment
+                            &amp; urgency tone</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-md); align-items: flex-start;">
+                    <div
+                        style="min-width: 32px; height: 32px; background: var(--accent-bg); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: var(--accent);">
+                        2</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 2px;">Feature Scoring</div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">Computes urgency, impact, reliability
+                            &amp; source criticality</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-md); align-items: flex-start;">
+                    <div
+                        style="min-width: 32px; height: 32px; background: var(--accent-bg); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: var(--accent);">
+                        3</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 2px;">Priority Classification
+                        </div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">Weighted formula assigns Critical /
+                            High / Medium / Low</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-md); align-items: flex-start;">
+                    <div
+                        style="min-width: 32px; height: 32px; background: var(--accent-bg); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: var(--accent);">
+                        4</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 2px;">Duplicate Detection</div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">TF-IDF + Cosine Similarity checks for
+                            duplicates</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: var(--space-md); align-items: flex-start;">
+                    <div
+                        style="min-width: 32px; height: 32px; background: var(--accent-bg); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: var(--accent);">
+                        5</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem; margin-bottom: 2px;">Smart Recommendation</div>
+                        <div style="font-size: 0.82rem; color: var(--text-muted);">Suggests action: Immediate / Monitor
+                            / Schedule</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card animate-in animate-delay-3">
+            <h3 class="card-title" style="margin-bottom: var(--space-lg);">
+                <i class="fas fa-lightbulb" style="color: var(--warning); margin-right: 8px;"></i> Writing Tips
+            </h3>
+            <ul class="recommendation-details">
+                <li>Include specific error messages or codes</li>
+                <li>Mention affected user count or revenue impact</li>
+                <li>Describe timeline (when it started, frequency)</li>
+                <li>Note any related systems or cascading effects</li>
+                <li>Include server names, IP addresses if applicable</li>
+                <li>Mention if this is a recurring issue</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set default timestamp to now
+    const timestampInput = document.getElementById('timestamp');
+    if (timestampInput && !timestampInput.value) {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        timestampInput.value = now.toISOString().slice(0, 16);
+    }
+</script>
+{% endblock %}
